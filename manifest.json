@@ -1,0 +1,17 @@
+{
+  "name": "家庭飲食與記帳儀表板",
+  "short_name": "家庭飲食記帳",
+  "description": "家庭三餐規劃、冰箱庫存控管與每月餐費記帳系統",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F4EE",
+  "theme_color": "#2E5A44",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
