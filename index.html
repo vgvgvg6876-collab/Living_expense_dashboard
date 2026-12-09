@@ -508,50 +508,6 @@
       box-shadow: 0 18px 40px rgba(0,0,0,0.2);
     }
 
-    /* Floating Antigravity Chat Shortcut */
-    .ag-fab-wrap {
-      position: fixed;
-      right: 14px;
-      bottom: calc(var(--nav-height) + 14px + env(safe-area-inset-bottom, 0px));
-      z-index: 90;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 10px;
-    }
-    .ag-fab {
-      height: 46px;
-      padding: 0 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.22);
-      background: linear-gradient(135deg, #2B5440 0%, #1F3D2F 100%);
-      color: #fff;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(31, 61, 47, 0.32);
-    }
-    .ag-fab:active { transform: scale(0.96); }
-    .ag-popover {
-      display: none;
-      width: 268px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: 0 14px 34px rgba(24, 34, 28, 0.18);
-      animation: fadeIn .16s ease;
-    }
-    .ag-popover.open { display: block; }
-    .ag-pop-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
-    .ag-pop-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
-    .ag-pop-actions { display: grid; gap: 8px; }
-    .ag-pop-link { text-decoration: none; width: 100%; }
-
     /* Loading & Toast */
     .loading-overlay {
       position: fixed;
@@ -601,7 +557,6 @@
       .grid-4 { grid-template-columns: repeat(4, 1fr); }
       .form-grid.cols-2 { grid-template-columns: 1fr 1fr; }
       .toast { bottom: 24px; }
-      .ag-fab-wrap { right: 24px; bottom: 24px; }
     }
   </style>
 </head>
@@ -862,30 +817,6 @@
       <button onclick="switchTab('inventory')"><span class="ico">🧊</span>庫存</button>
       <button onclick="switchTab('meals')"><span class="ico">🍽️</span>菜單</button>
     </nav>
-
-    <!-- Floating Antigravity Chat Shortcut -->
-    <div class="ag-fab-wrap" id="agFabWrap">
-      <div class="ag-popover" id="agPopover">
-        <div class="ag-pop-title">
-          <span>✨ Antigravity 飲食管家</span>
-          <button type="button" onclick="toggleAgPopover(false)" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;">✕</button>
-        </div>
-        <div class="ag-pop-desc">
-          兩邊共用同一份試算表，點下方直接回到專屬對話繼續排菜單或討論預算！
-        </div>
-        <div class="ag-pop-actions">
-          <a id="agChatLink" class="btn btn-primary btn-sm ag-pop-link" href="#" target="_blank" rel="noopener" style="display:none;" onclick="toggleAgPopover(false)">
-            💬 回到 Antigravity 對話
-          </a>
-          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="copyQuickSummary()">
-            📋 複製最新預算與庫存摘要
-          </button>
-        </div>
-      </div>
-      <button type="button" class="ag-fab" onclick="toggleAgPopover()">
-        <span>💬</span><span>問管家</span>
-      </button>
-    </div>
   </div>
 
   <!-- Modal: Edit / Add Inventory -->
@@ -1189,24 +1120,6 @@
         const link = document.getElementById('sheetLink');
         link.href = STATE.spreadsheetUrl;
         link.style.display = 'inline-flex';
-      }
-      const chatLink = document.getElementById('agChatLink');
-      if (STATE.config && STATE.config.antigravityChatUrl) {
-        const rawUrl = String(STATE.config.antigravityChatUrl).trim();
-        const isAndroid = /Android/i.test(navigator.userAgent || '');
-        if (isAndroid && rawUrl.startsWith('https://')) {
-          const noScheme = rawUrl.slice('https://'.length);
-          chatLink.href = `intent://${noScheme}#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(rawUrl)};end`;
-          chatLink.removeAttribute('target');
-          chatLink.removeAttribute('rel');
-        } else {
-          chatLink.href = rawUrl;
-          chatLink.setAttribute('target', '_blank');
-          chatLink.setAttribute('rel', 'noopener');
-        }
-        chatLink.style.display = 'inline-flex';
-      } else {
-        chatLink.style.display = 'none';
       }
       if (!document.getElementById('expDate').value) {
         document.getElementById('expDate').value = STATE.today || '';
@@ -1563,59 +1476,6 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-    }
-
-    function toggleAgPopover(force) {
-      const pop = document.getElementById('agPopover');
-      const next = typeof force === 'boolean' ? force : !pop.classList.contains('open');
-      pop.classList.toggle('open', next);
-    }
-
-    document.addEventListener('click', (e) => {
-      const wrap = document.getElementById('agFabWrap');
-      if (wrap && !wrap.contains(e.target)) toggleAgPopover(false);
-    });
-
-    function copyQuickSummary() {
-      if (!STATE) return;
-      const s = STATE.summary;
-      const cubes = STATE.inventory.filter(i => i.zone === '冷凍冰磚' && i.name.includes('冰磚'))
-        .map(c => `${c.name.includes('130g') ? '130g' : '80g'}剩${c.qty}${c.unit}`).join('、');
-      const nextMeal = STATE.meals.find(m => m.status === '待煮');
-      const watched = STATE.inventory.filter(i => ['催熟中', '偏低'].includes(i.status))
-        .map(w => `${w.name}(${w.status})`).join('、');
-      const text = [
-        `【最新家庭飲食與帳務同步 ${STATE.today}】`,
-        `・${STATE.config.month}餐費：已花 ${money(s.totalFoodSpent)} / ${money(s.totalFoodBudget)}（${s.foodPercent}%），剩 ${money(s.foodRemaining)}（日均 ${money(s.dailyBudget)}）`,
-        `・分類：自煮 ${money(s.grocerySpent)}｜外食 ${money(s.diningOutSpent)}｜育兒耗材 ${money(s.otherSpent)}`,
-        cubes ? `・冰磚庫存：${cubes}` : '',
-        nextMeal ? `・下一餐（${nextMeal.date}）：${nextMeal.mainDish}＋${nextMeal.sideDish}＋${nextMeal.veggie}` : '',
-        watched ? `・關注食材：${watched}` : ''
-      ].filter(Boolean).join('\n');
-
-      const done = () => {
-        toggleAgPopover(false);
-        showToast('已複製最新摘要，可貼回 Antigravity 對話！');
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-      } else {
-        fallbackCopy(text, done);
-      }
-    }
-
-    function fallbackCopy(text, cb) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { document.execCommand('copy'); } catch (_) {}
-      document.body.removeChild(ta);
-      if (cb) cb();
     }
 
     /* Boot: auto-unlock if PIN already saved on this device */
