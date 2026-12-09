@@ -1192,7 +1192,18 @@
       }
       const chatLink = document.getElementById('agChatLink');
       if (STATE.config && STATE.config.antigravityChatUrl) {
-        chatLink.href = STATE.config.antigravityChatUrl;
+        const rawUrl = String(STATE.config.antigravityChatUrl).trim();
+        const isAndroid = /Android/i.test(navigator.userAgent || '');
+        if (isAndroid && rawUrl.startsWith('https://')) {
+          const noScheme = rawUrl.slice('https://'.length);
+          chatLink.href = `intent://${noScheme}#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(rawUrl)};end`;
+          chatLink.removeAttribute('target');
+          chatLink.removeAttribute('rel');
+        } else {
+          chatLink.href = rawUrl;
+          chatLink.setAttribute('target', '_blank');
+          chatLink.setAttribute('rel', 'noopener');
+        }
         chatLink.style.display = 'inline-flex';
       } else {
         chatLink.style.display = 'none';
